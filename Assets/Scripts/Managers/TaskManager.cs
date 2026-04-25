@@ -21,6 +21,10 @@ namespace RPG.Managers
         [SerializeField]
         private bool enableDetailedLogging = false;
 
+        [Header("Task Settings")]
+        [SerializeField]
+        private bool useChapterScopedTasks = true;
+
         private StringBuilder _logBuilder = new StringBuilder();
         private const string LOG_PREFIX = "[TaskManager]";
 
@@ -33,6 +37,33 @@ namespace RPG.Managers
             }
             Instance = this;
             DontDestroyOnLoad(gameObject);
+        }
+
+        private ChapterState GetCurrentChapterState()
+        {
+            var gameState = SaveManager.Instance?.CurrentGameState;
+            return gameState?.CurrentChapterState;
+        }
+
+        private Dictionary<string, TaskState> GetTaskStates()
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null)
+            {
+                var gameState = SaveManager.Instance?.CurrentGameState;
+                return gameState?.taskStates;
+            }
+
+            if (useChapterScopedTasks)
+            {
+                if (chapterState.chapterTaskStates == null)
+                {
+                    chapterState.chapterTaskStates = new Dictionary<string, TaskState>();
+                }
+                return chapterState.chapterTaskStates;
+            }
+
+            return SaveManager.Instance?.CurrentGameState?.taskStates;
         }
 
         public bool CanStartTask(string taskId)
@@ -57,7 +88,14 @@ namespace RPG.Managers
                 return false;
             }
 
-            if (gameState.taskStates.TryGetValue(taskId, out var taskState))
+            var taskStates = GetTaskStates();
+            if (taskStates == null)
+            {
+                LogWarning("Cannot check task: no task states available");
+                return false;
+            }
+
+            if (taskStates.TryGetValue(taskId, out var taskState))
             {
                 if (taskState.status == TaskStatus.InProgress)
                 {
@@ -113,16 +151,18 @@ namespace RPG.Managers
 
             var taskData = DataManager.Instance.GetTaskData(taskId);
             var gameState = SaveManager.Instance.CurrentGameState;
+            var taskStates = GetTaskStates();
+            var chapterState = GetCurrentChapterState();
 
             TaskState taskState;
-            if (!gameState.taskStates.TryGetValue(taskId, out taskState))
+            if (!taskStates.TryGetValue(taskId, out taskState))
             {
                 taskState = new TaskState
                 {
                     taskId = taskId,
                     objectiveStates = new Dictionary<string, TaskObjectiveState>()
                 };
-                gameState.taskStates[taskId] = taskState;
+                taskStates[taskId] = taskState;
             }
 
             TaskStatus oldStatus = taskState.status;
@@ -147,7 +187,7 @@ namespace RPG.Managers
                 }
             }
 
-            RecordTaskHistory(gameState, taskId, TaskStatus.InProgress, "StartTask");
+            RecordTaskHistory(chapterState, gameState, taskId, TaskStatus.InProgress, "StartTask");
 
             if (taskData.onStartActions != null && taskData.onStartActions.Count > 0)
             {
@@ -159,7 +199,7 @@ namespace RPG.Managers
 
             if (enableTaskLogging)
             {
-                LogDebug($"Task started: '{taskId}' (status: {oldStatus} -> InProgress)");
+                LogDebug($"Task started: '{taskId}' (status: {oldStatus} -> InProgress, scope: {(useChapterScopedTasks ? "Chapter" : "Global")})");
             }
 
             StateManager.Instance?.ClearConditionCache();
@@ -176,7 +216,14 @@ namespace RPG.Managers
                 return false;
             }
 
-            if (!gameState.taskStates.TryGetValue(taskId, out var taskState))
+            var taskStates = GetTaskStates();
+            if (taskStates == null)
+            {
+                LogWarning("Cannot update task progress: no task states available");
+                return false;
+            }
+
+            if (!taskStates.TryGetValue(taskId, out var taskState))
             {
                 LogWarning($"Cannot update task progress: task not found - {taskId}");
                 return false;
@@ -248,7 +295,14 @@ namespace RPG.Managers
                 return false;
             }
 
-            if (!gameState.taskStates.TryGetValue(taskId, out var taskState))
+            var taskStates = GetTaskStates();
+            if (taskStates == null)
+            {
+                LogWarning("Cannot update objective progress: no task states available");
+                return false;
+            }
+
+            if (!taskStates.TryGetValue(taskId, out var taskState))
             {
                 LogWarning($"Cannot update objective progress: task not found - {taskId}");
                 return false;
@@ -312,7 +366,11 @@ namespace RPG.Managers
             if (gameState == null)
                 return;
 
-            if (!gameState.taskStates.TryGetValue(taskId, out var taskState))
+            var taskStates = GetTaskStates();
+            if (taskStates == null)
+                return;
+
+            if (!taskStates.TryGetValue(taskId, out var taskState))
                 return;
 
             if (taskState.status != TaskStatus.InProgress)
@@ -356,7 +414,7 @@ namespace RPG.Managers
 
             if (allRequiredComplete)
             {
-                CompleteTaskInternal(taskId, taskState, taskData, gameState);
+                CompleteTaskInternal(taskId, taskState, taskData, gameState, GetCurrentChapterState());
             }
         }
 
@@ -369,7 +427,14 @@ namespace RPG.Managers
                 return false;
             }
 
-            if (!gameState.taskStates.TryGetValue(taskId, out var taskState))
+            var taskStates = GetTaskStates();
+            if (taskStates == null)
+            {
+                LogWarning("Cannot complete task: no task states available");
+                return false;
+            }
+
+            if (!taskStates.TryGetValue(taskId, out var taskState))
             {
                 LogWarning($"Cannot complete task: task not found - {taskId}");
                 return false;
@@ -391,20 +456,29 @@ namespace RPG.Managers
                 return false;
             }
 
-            return CompleteTaskInternal(taskId, taskState, taskData, gameState);
+            return CompleteTaskInternal(taskId, taskState, taskData, gameState, GetCurrentChapterState());
         }
 
-        private bool CompleteTaskInternal(string taskId, TaskState taskState, TaskData taskData, GameState gameState)
+        private bool CompleteTaskInternal(string taskId, TaskState taskState, TaskData taskData, GameState gameState, ChapterState chapterState)
         {
             TaskStatus oldStatus = taskState.status;
             taskState.status = TaskStatus.Completed;
             taskState.completeTime = System.DateTime.Now;
             taskState.completionCount++;
 
-            gameState.globalTaskCompletionCounter++;
-            int completionOrder = gameState.globalTaskCompletionCounter;
+            int completionOrder = -1;
+            if (useChapterScopedTasks && chapterState != null)
+            {
+                chapterState.chapterTaskCompletionCounter++;
+                completionOrder = chapterState.chapterTaskCompletionCounter;
+            }
+            else
+            {
+                gameState.globalTaskCompletionCounter++;
+                completionOrder = gameState.globalTaskCompletionCounter;
+            }
 
-            RecordTaskHistory(gameState, taskId, TaskStatus.Completed, "CompleteTask", completionOrder);
+            RecordTaskHistory(chapterState, gameState, taskId, TaskStatus.Completed, "CompleteTask", completionOrder);
 
             if (taskData.rewards != null)
             {
@@ -429,6 +503,7 @@ namespace RPG.Managers
                 _logBuilder.AppendLine($"  Status: {oldStatus} -> Completed");
                 _logBuilder.AppendLine($"  Completion Order: #{completionOrder}");
                 _logBuilder.AppendLine($"  Type: {taskData.taskType}");
+                _logBuilder.AppendLine($"  Scope: {(useChapterScopedTasks ? "Chapter" : "Global")}");
                 LogDebug(_logBuilder.ToString());
             }
 
@@ -446,7 +521,14 @@ namespace RPG.Managers
                 return false;
             }
 
-            if (!gameState.taskStates.TryGetValue(taskId, out var taskState))
+            var taskStates = GetTaskStates();
+            if (taskStates == null)
+            {
+                LogWarning("Cannot fail task: no task states available");
+                return false;
+            }
+
+            if (!taskStates.TryGetValue(taskId, out var taskState))
             {
                 LogWarning($"Cannot fail task: task not found - {taskId}");
                 return false;
@@ -465,7 +547,7 @@ namespace RPG.Managers
             var taskData = DataManager.Instance?.GetTaskData(taskId);
 
             taskState.status = TaskStatus.Failed;
-            RecordTaskHistory(gameState, taskId, TaskStatus.Failed, "FailTask");
+            RecordTaskHistory(GetCurrentChapterState(), gameState, taskId, TaskStatus.Failed, "FailTask");
 
             if (taskData != null && taskData.onFailActions != null && taskData.onFailActions.Count > 0)
             {
@@ -485,13 +567,8 @@ namespace RPG.Managers
             return true;
         }
 
-        private void RecordTaskHistory(GameState gameState, string taskId, TaskStatus status, string triggeredBy, int completionOrder = -1)
+        private void RecordTaskHistory(ChapterState chapterState, GameState gameState, string taskId, TaskStatus status, string triggeredBy, int completionOrder = -1)
         {
-            if (gameState.taskHistory == null)
-            {
-                gameState.taskHistory = new List<TaskHistoryEntry>();
-            }
-
             var entry = new TaskHistoryEntry
             {
                 taskId = taskId,
@@ -501,7 +578,22 @@ namespace RPG.Managers
                 triggeredByAction = triggeredBy
             };
 
-            gameState.taskHistory.Add(entry);
+            if (useChapterScopedTasks && chapterState != null)
+            {
+                if (chapterState.chapterTaskHistory == null)
+                {
+                    chapterState.chapterTaskHistory = new List<TaskHistoryEntry>();
+                }
+                chapterState.chapterTaskHistory.Add(entry);
+            }
+            else
+            {
+                if (gameState.taskHistory == null)
+                {
+                    gameState.taskHistory = new List<TaskHistoryEntry>();
+                }
+                gameState.taskHistory.Add(entry);
+            }
 
             if (enableDetailedLogging)
             {
@@ -521,7 +613,13 @@ namespace RPG.Managers
                 return TaskStatus.Locked;
             }
 
-            if (gameState.taskStates.TryGetValue(taskId, out var taskState))
+            var taskStates = GetTaskStates();
+            if (taskStates == null)
+            {
+                return TaskStatus.Locked;
+            }
+
+            if (taskStates.TryGetValue(taskId, out var taskState))
             {
                 if (enableDetailedLogging)
                 {
@@ -641,6 +739,39 @@ namespace RPG.Managers
         public List<string> GetCompletedTasksInOrder(TaskType type)
         {
             return StateManager.Instance?.GetCompletedTasksInOrder(type) ?? new List<string>();
+        }
+
+        public void EnableChapterScopedTasks(bool enable)
+        {
+            useChapterScopedTasks = enable;
+            if (enableTaskLogging)
+            {
+                LogDebug($"Chapter-scoped tasks {(enable ? "enabled" : "disabled")}");
+            }
+        }
+
+        public void ClearChapterTaskStates()
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null)
+                return;
+
+            if (chapterState.chapterTaskStates != null)
+            {
+                chapterState.chapterTaskStates.Clear();
+            }
+
+            if (chapterState.chapterTaskHistory != null)
+            {
+                chapterState.chapterTaskHistory.Clear();
+            }
+
+            chapterState.chapterTaskCompletionCounter = 0;
+
+            if (enableTaskLogging)
+            {
+                LogDebug("Cleared chapter task states");
+            }
         }
 
         private void GiveReward(TaskRewardData reward)

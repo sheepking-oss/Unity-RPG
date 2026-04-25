@@ -45,12 +45,20 @@ namespace RPG.Managers
             return null;
         }
 
+        private ChapterState GetCurrentChapterState()
+        {
+            var gameState = GetCurrentState();
+            return gameState?.CurrentChapterState;
+        }
+
+        #region Global State - Favorability & Reputation
+
         public int GetFavorability(string npcId)
         {
             var state = GetCurrentState();
             if (state == null) return 0;
 
-            if (state.npcStates.TryGetValue(npcId, out var npcState))
+            if (state.globalNPCStates.TryGetValue(npcId, out var npcState))
             {
                 return npcState.favorability;
             }
@@ -69,7 +77,7 @@ namespace RPG.Managers
             var state = GetCurrentState();
             if (state == null) return FavorabilityLevel.Neutral;
 
-            if (state.npcStates.TryGetValue(npcId, out var npcState))
+            if (state.globalNPCStates.TryGetValue(npcId, out var npcState))
             {
                 return npcState.favorabilityLevel;
             }
@@ -87,12 +95,12 @@ namespace RPG.Managers
 
             int oldValue = GetFavorability(npcId);
 
-            if (!state.npcStates.ContainsKey(npcId))
+            if (!state.globalNPCStates.ContainsKey(npcId))
             {
                 var npcData = DataManager.Instance?.GetNPCData(npcId);
                 int baseFavorability = npcData != null ? npcData.baseFavorability : 50;
 
-                state.npcStates[npcId] = new NPCState
+                state.globalNPCStates[npcId] = new NPCState
                 {
                     npcId = npcId,
                     favorability = baseFavorability,
@@ -100,7 +108,7 @@ namespace RPG.Managers
                 };
             }
 
-            var npcState = state.npcStates[npcId];
+            var npcState = state.globalNPCStates[npcId];
             int newValue = Mathf.Clamp(npcState.favorability + amount, -100, 100);
             npcState.favorability = newValue;
             npcState.favorabilityLevel = CalculateFavorabilityLevel(newValue);
@@ -125,12 +133,12 @@ namespace RPG.Managers
             int oldValue = GetFavorability(npcId);
             int newValue = Mathf.Clamp(value, -100, 100);
 
-            if (!state.npcStates.ContainsKey(npcId))
+            if (!state.globalNPCStates.ContainsKey(npcId))
             {
-                state.npcStates[npcId] = new NPCState { npcId = npcId };
+                state.globalNPCStates[npcId] = new NPCState { npcId = npcId };
             }
 
-            var npcState = state.npcStates[npcId];
+            var npcState = state.globalNPCStates[npcId];
             npcState.favorability = newValue;
             npcState.favorabilityLevel = CalculateFavorabilityLevel(newValue);
 
@@ -147,7 +155,7 @@ namespace RPG.Managers
             var state = GetCurrentState();
             if (state == null) return 0;
 
-            if (state.factionStates.TryGetValue(factionId, out var factionState))
+            if (state.globalFactionStates.TryGetValue(factionId, out var factionState))
             {
                 return factionState.reputation;
             }
@@ -159,7 +167,7 @@ namespace RPG.Managers
             var state = GetCurrentState();
             if (state == null) return ReputationLevel.Neutral;
 
-            if (state.factionStates.TryGetValue(factionId, out var factionState))
+            if (state.globalFactionStates.TryGetValue(factionId, out var factionState))
             {
                 return factionState.reputationLevel;
             }
@@ -177,9 +185,9 @@ namespace RPG.Managers
 
             int oldValue = GetReputation(factionId);
 
-            if (!state.factionStates.ContainsKey(factionId))
+            if (!state.globalFactionStates.ContainsKey(factionId))
             {
-                state.factionStates[factionId] = new FactionState
+                state.globalFactionStates[factionId] = new FactionState
                 {
                     factionId = factionId,
                     reputation = 0,
@@ -187,7 +195,7 @@ namespace RPG.Managers
                 };
             }
 
-            var factionState = state.factionStates[factionId];
+            var factionState = state.globalFactionStates[factionId];
             int newValue = Mathf.Clamp(factionState.reputation + amount, -1000, 1000);
             factionState.reputation = newValue;
             factionState.reputationLevel = CalculateReputationLevel(newValue);
@@ -212,12 +220,12 @@ namespace RPG.Managers
             int oldValue = GetReputation(factionId);
             int newValue = Mathf.Clamp(value, -1000, 1000);
 
-            if (!state.factionStates.ContainsKey(factionId))
+            if (!state.globalFactionStates.ContainsKey(factionId))
             {
-                state.factionStates[factionId] = new FactionState { factionId = factionId };
+                state.globalFactionStates[factionId] = new FactionState { factionId = factionId };
             }
 
-            var factionState = state.factionStates[factionId];
+            var factionState = state.globalFactionStates[factionId];
             factionState.reputation = newValue;
             factionState.reputationLevel = CalculateReputationLevel(newValue);
 
@@ -229,15 +237,19 @@ namespace RPG.Managers
             }
         }
 
-        public bool HasMadeChoice(string choiceId)
+        #endregion
+
+        #region Choice Records
+
+        public bool HasMadeGlobalChoice(string choiceId)
         {
             var state = GetCurrentState();
             if (state == null) return false;
 
-            return state.choiceRecords.ContainsKey(choiceId) && state.choiceRecords[choiceId];
+            return state.globalChoiceRecords.ContainsKey(choiceId) && state.globalChoiceRecords[choiceId];
         }
 
-        public void RecordChoice(string choiceId, bool value = true)
+        public void RecordGlobalChoice(string choiceId, bool value = true)
         {
             var state = GetCurrentState();
             if (state == null)
@@ -246,30 +258,73 @@ namespace RPG.Managers
                 return;
             }
 
-            bool oldValue = HasMadeChoice(choiceId);
-            state.choiceRecords[choiceId] = value;
+            bool oldValue = HasMadeGlobalChoice(choiceId);
+            state.globalChoiceRecords[choiceId] = value;
 
             OnChoiceRecorded?.Invoke(choiceId);
 
             if (enableConditionLogging)
             {
-                LogDebug($"Choice recorded: '{choiceId}' = {value} (was {oldValue})");
+                LogDebug($"Global choice recorded: '{choiceId}' = {value} (was {oldValue})");
             }
         }
 
-        public int GetCustomInt(string key, int defaultValue = 0)
+        public bool HasMadeChapterChoice(string choiceId)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return false;
+
+            return chapterState.chapterChoiceRecords.ContainsKey(choiceId) && 
+                   chapterState.chapterChoiceRecords[choiceId];
+        }
+
+        public void RecordChapterChoice(string choiceId, bool value = true)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null)
+            {
+                LogWarning($"Cannot record chapter choice: no active chapter state");
+                return;
+            }
+
+            bool oldValue = HasMadeChapterChoice(choiceId);
+            chapterState.chapterChoiceRecords[choiceId] = value;
+
+            OnChoiceRecorded?.Invoke(choiceId);
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Chapter choice recorded: '{choiceId}' = {value} (was {oldValue})");
+            }
+        }
+
+        public bool HasMadeChoice(string choiceId)
+        {
+            return HasMadeGlobalChoice(choiceId) || HasMadeChapterChoice(choiceId);
+        }
+
+        public void RecordChoice(string choiceId, bool value = true)
+        {
+            RecordChapterChoice(choiceId, value);
+        }
+
+        #endregion
+
+        #region Custom Values
+
+        public int GetGlobalCustomInt(string key, int defaultValue = 0)
         {
             var state = GetCurrentState();
             if (state == null) return defaultValue;
 
-            if (state.customIntValues.TryGetValue(key, out var value))
+            if (state.globalCustomIntValues.TryGetValue(key, out var value))
             {
                 return value;
             }
             return defaultValue;
         }
 
-        public void SetCustomInt(string key, int value)
+        public void SetGlobalCustomInt(string key, int value)
         {
             var state = GetCurrentState();
             if (state == null)
@@ -278,56 +333,74 @@ namespace RPG.Managers
                 return;
             }
 
-            int oldValue = GetCustomInt(key);
-            state.customIntValues[key] = value;
+            int oldValue = GetGlobalCustomInt(key);
+            state.globalCustomIntValues[key] = value;
             OnCustomIntChanged?.Invoke(key, value);
 
             if (enableConditionLogging)
             {
-                LogDebug($"Custom int '{key}' set: {oldValue} -> {value}");
+                LogDebug($"Global custom int '{key}' set: {oldValue} -> {value}");
             }
         }
 
-        public void ModifyCustomInt(string key, int amount)
+        public int GetChapterCustomInt(string key, int defaultValue = 0)
         {
-            var state = GetCurrentState();
-            if (state == null)
-            {
-                LogWarning($"Cannot modify custom int: no active game state");
-                return;
-            }
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return defaultValue;
 
-            int oldValue = GetCustomInt(key);
-
-            if (!state.customIntValues.ContainsKey(key))
-            {
-                state.customIntValues[key] = 0;
-            }
-
-            state.customIntValues[key] += amount;
-            int newValue = state.customIntValues[key];
-
-            OnCustomIntChanged?.Invoke(key, newValue);
-
-            if (enableConditionLogging)
-            {
-                LogDebug($"Custom int '{key}' modified: {oldValue} -> {newValue} (delta: {amount})");
-            }
-        }
-
-        public string GetCustomString(string key, string defaultValue = "")
-        {
-            var state = GetCurrentState();
-            if (state == null) return defaultValue;
-
-            if (state.customStringValues.TryGetValue(key, out var value))
+            if (chapterState.chapterCustomIntValues.TryGetValue(key, out var value))
             {
                 return value;
             }
             return defaultValue;
         }
 
-        public void SetCustomString(string key, string value)
+        public void SetChapterCustomInt(string key, int value)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null)
+            {
+                LogWarning($"Cannot set chapter custom int: no active chapter state");
+                return;
+            }
+
+            int oldValue = GetChapterCustomInt(key);
+            chapterState.chapterCustomIntValues[key] = value;
+            OnCustomIntChanged?.Invoke(key, value);
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Chapter custom int '{key}' set: {oldValue} -> {value}");
+            }
+        }
+
+        public int GetCustomInt(string key, int defaultValue = 0)
+        {
+            int chapterValue = GetChapterCustomInt(key, int.MinValue);
+            if (chapterValue != int.MinValue)
+                return chapterValue;
+
+            return GetGlobalCustomInt(key, defaultValue);
+        }
+
+        public void SetCustomInt(string key, int value)
+        {
+            SetChapterCustomInt(key, value);
+        }
+
+        public string GetGlobalCustomString(string key, string defaultValue = "")
+        {
+            var state = GetCurrentState();
+            if (state == null) return defaultValue;
+
+            if (state.globalCustomStringValues.TryGetValue(key, out var value))
+            {
+                return value;
+            }
+            return defaultValue;
+        }
+
+        public void SetGlobalCustomString(string key, string value)
         {
             var state = GetCurrentState();
             if (state == null)
@@ -336,29 +409,74 @@ namespace RPG.Managers
                 return;
             }
 
-            string oldValue = GetCustomString(key);
-            state.customStringValues[key] = value;
+            string oldValue = GetGlobalCustomString(key);
+            state.globalCustomStringValues[key] = value;
             OnCustomStringChanged?.Invoke(key, value);
 
             if (enableConditionLogging)
             {
-                LogDebug($"Custom string '{key}' set: '{oldValue}' -> '{value}'");
+                LogDebug($"Global custom string '{key}' set: '{oldValue}' -> '{value}'");
             }
         }
 
-        public bool GetCustomBool(string key, bool defaultValue = false)
+        public string GetChapterCustomString(string key, string defaultValue = "")
         {
-            var state = GetCurrentState();
-            if (state == null) return defaultValue;
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return defaultValue;
 
-            if (state.customBoolValues.TryGetValue(key, out var value))
+            if (chapterState.chapterCustomStringValues.TryGetValue(key, out var value))
             {
                 return value;
             }
             return defaultValue;
         }
 
-        public void SetCustomBool(string key, bool value)
+        public void SetChapterCustomString(string key, string value)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null)
+            {
+                LogWarning($"Cannot set chapter custom string: no active chapter state");
+                return;
+            }
+
+            string oldValue = GetChapterCustomString(key);
+            chapterState.chapterCustomStringValues[key] = value;
+            OnCustomStringChanged?.Invoke(key, value);
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Chapter custom string '{key}' set: '{oldValue}' -> '{value}'");
+            }
+        }
+
+        public string GetCustomString(string key, string defaultValue = "")
+        {
+            string chapterValue = GetChapterCustomString(key, null);
+            if (chapterValue != null)
+                return chapterValue;
+
+            return GetGlobalCustomString(key, defaultValue);
+        }
+
+        public void SetCustomString(string key, string value)
+        {
+            SetChapterCustomString(key, value);
+        }
+
+        public bool GetGlobalCustomBool(string key, bool defaultValue = false)
+        {
+            var state = GetCurrentState();
+            if (state == null) return defaultValue;
+
+            if (state.globalCustomBoolValues.TryGetValue(key, out var value))
+            {
+                return value;
+            }
+            return defaultValue;
+        }
+
+        public void SetGlobalCustomBool(string key, bool value)
         {
             var state = GetCurrentState();
             if (state == null)
@@ -367,21 +485,66 @@ namespace RPG.Managers
                 return;
             }
 
-            bool oldValue = GetCustomBool(key);
-            state.customBoolValues[key] = value;
+            bool oldValue = GetGlobalCustomBool(key);
+            state.globalCustomBoolValues[key] = value;
             OnCustomBoolChanged?.Invoke(key, value);
 
             if (enableConditionLogging)
             {
-                LogDebug($"Custom bool '{key}' set: {oldValue} -> {value}");
+                LogDebug($"Global custom bool '{key}' set: {oldValue} -> {value}");
             }
         }
 
-        public void ToggleCustomBool(string key)
+        public bool GetChapterCustomBool(string key, bool defaultValue = false)
         {
-            var current = GetCustomBool(key);
-            SetCustomBool(key, !current);
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return defaultValue;
+
+            if (chapterState.chapterCustomBoolValues.TryGetValue(key, out var value))
+            {
+                return value;
+            }
+            return defaultValue;
         }
+
+        public void SetChapterCustomBool(string key, bool value)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null)
+            {
+                LogWarning($"Cannot set chapter custom bool: no active chapter state");
+                return;
+            }
+
+            bool oldValue = GetChapterCustomBool(key);
+            chapterState.chapterCustomBoolValues[key] = value;
+            OnCustomBoolChanged?.Invoke(key, value);
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Chapter custom bool '{key}' set: {oldValue} -> {value}");
+            }
+        }
+
+        public bool GetCustomBool(string key, bool defaultValue = false)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState != null && chapterState.chapterCustomBoolValues.ContainsKey(key))
+            {
+                return chapterState.chapterCustomBoolValues[key];
+            }
+
+            return GetGlobalCustomBool(key, defaultValue);
+        }
+
+        public void SetCustomBool(string key, bool value)
+        {
+            SetChapterCustomBool(key, value);
+        }
+
+        #endregion
+
+        #region Chapter Management
 
         public string GetCurrentChapterId()
         {
@@ -399,7 +562,7 @@ namespace RPG.Managers
             }
 
             string oldChapter = state.currentChapterId;
-            state.currentChapterId = chapterId;
+            state.SetCurrentChapter(chapterId);
 
             if (!state.completedChapterIds.Contains(chapterId))
             {
@@ -419,6 +582,10 @@ namespace RPG.Managers
 
             return state.completedChapterIds.Contains(chapterId);
         }
+
+        #endregion
+
+        #region Ending Management
 
         public bool IsEndingUnlocked(string endingId)
         {
@@ -447,44 +614,52 @@ namespace RPG.Managers
             }
         }
 
+        #endregion
+
+        #region Task History & Order
+
         public int GetTaskCompletionOrder(string taskId)
         {
-            var state = GetCurrentState();
-            if (state == null) return -1;
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return -1;
 
-            return state.GetTaskCompletionOrder(taskId);
+            return chapterState.GetTaskCompletionOrder(taskId);
         }
 
         public bool WasTaskCompletedBefore(string taskIdA, string taskIdB)
         {
-            var state = GetCurrentState();
-            if (state == null) return false;
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return false;
 
-            return state.WasTaskCompletedBefore(taskIdA, taskIdB);
+            return chapterState.WasTaskCompletedBefore(taskIdA, taskIdB);
         }
 
         public List<string> GetCompletedTasksInOrder(TaskType type)
         {
-            var state = GetCurrentState();
-            if (state == null) return new List<string>();
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return new List<string>();
 
-            return state.GetCompletedTasksInOrder(type);
+            return chapterState.GetCompletedTasksInOrder(type);
         }
+
+        #endregion
+
+        #region Dialogue History
 
         public bool HasDialogueBeenViewed(string dialogueId)
         {
-            var state = GetCurrentState();
-            if (state == null) return false;
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return false;
 
-            return state.dialogueHistory.ContainsKey(dialogueId);
+            return chapterState.chapterDialogueHistory.ContainsKey(dialogueId);
         }
 
         public int GetDialogueViewCount(string dialogueId)
         {
-            var state = GetCurrentState();
-            if (state == null) return 0;
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return 0;
 
-            if (state.dialogueHistory.TryGetValue(dialogueId, out var entry))
+            if (chapterState.chapterDialogueHistory.TryGetValue(dialogueId, out var entry))
             {
                 return entry.viewCount;
             }
@@ -493,15 +668,19 @@ namespace RPG.Managers
 
         public bool WasChoiceSelectedInDialogue(string dialogueId, string choiceId)
         {
-            var state = GetCurrentState();
-            if (state == null) return false;
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return false;
 
-            if (state.dialogueHistory.TryGetValue(dialogueId, out var entry))
+            if (chapterState.chapterDialogueHistory.TryGetValue(dialogueId, out var entry))
             {
                 return entry.selectedChoiceIds?.Contains(choiceId) ?? false;
             }
             return false;
         }
+
+        #endregion
+
+        #region Condition Evaluation
 
         public bool EvaluateCondition(ConditionData condition)
         {
@@ -590,6 +769,10 @@ namespace RPG.Managers
             LogDebug("Condition cache cleared");
         }
 
+        #endregion
+
+        #region Helper Methods
+
         private FavorabilityLevel CalculateFavorabilityLevel(int favorability)
         {
             if (favorability < -50) return FavorabilityLevel.Enemy;
@@ -620,5 +803,7 @@ namespace RPG.Managers
         {
             Debug.LogWarning($"{LOG_PREFIX} {message}");
         }
+
+        #endregion
     }
 }

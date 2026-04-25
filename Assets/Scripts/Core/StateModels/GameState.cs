@@ -10,47 +10,106 @@ namespace RPG.Core
         public string saveName;
         public DateTime saveTime;
         public int playTimeSeconds;
+
         public string currentChapterId;
         public string currentSceneName;
+
         public PlayerState playerState;
-        public Dictionary<string, TaskState> taskStates;
-        public Dictionary<string, NPCState> npcStates;
-        public Dictionary<string, FactionState> factionStates;
-        public Dictionary<string, ClueState> clueStates;
         public InventoryState inventoryState;
-        public Dictionary<string, bool> choiceRecords;
-        public Dictionary<string, int> customIntValues;
-        public Dictionary<string, string> customStringValues;
-        public Dictionary<string, bool> customBoolValues;
+
+        public Dictionary<string, NPCState> globalNPCStates;
+        public Dictionary<string, FactionState> globalFactionStates;
+
         public List<string> unlockedEndingIds;
         public List<string> completedChapterIds;
 
-        public List<TaskHistoryEntry> taskHistory;
-        public int globalTaskCompletionCounter;
+        public Dictionary<string, bool> globalChoiceRecords;
+        public Dictionary<string, int> globalCustomIntValues;
+        public Dictionary<string, string> globalCustomStringValues;
+        public Dictionary<string, bool> globalCustomBoolValues;
 
-        public Dictionary<string, DialogueHistoryEntry> dialogueHistory;
-        public int globalDialogueViewCounter;
+        public Dictionary<string, ChapterState> chapterStates;
+
+        [NonSerialized]
+        private ChapterState _currentChapterState;
+
+        public ChapterState CurrentChapterState
+        {
+            get
+            {
+                if (_currentChapterState == null && !string.IsNullOrEmpty(currentChapterId))
+                {
+                    if (chapterStates.TryGetValue(currentChapterId, out var state))
+                    {
+                        _currentChapterState = state;
+                    }
+                }
+                return _currentChapterState;
+            }
+        }
 
         public GameState()
         {
             saveId = Guid.NewGuid().ToString();
             saveTime = DateTime.Now;
             playerState = new PlayerState();
-            taskStates = new Dictionary<string, TaskState>();
-            npcStates = new Dictionary<string, NPCState>();
-            factionStates = new Dictionary<string, FactionState>();
-            clueStates = new Dictionary<string, ClueState>();
             inventoryState = new InventoryState();
-            choiceRecords = new Dictionary<string, bool>();
-            customIntValues = new Dictionary<string, int>();
-            customStringValues = new Dictionary<string, string>();
-            customBoolValues = new Dictionary<string, bool>();
+            globalNPCStates = new Dictionary<string, NPCState>();
+            globalFactionStates = new Dictionary<string, FactionState>();
             unlockedEndingIds = new List<string>();
             completedChapterIds = new List<string>();
-            taskHistory = new List<TaskHistoryEntry>();
-            globalTaskCompletionCounter = 0;
-            dialogueHistory = new Dictionary<string, DialogueHistoryEntry>();
-            globalDialogueViewCounter = 0;
+            globalChoiceRecords = new Dictionary<string, bool>();
+            globalCustomIntValues = new Dictionary<string, int>();
+            globalCustomStringValues = new Dictionary<string, string>();
+            globalCustomBoolValues = new Dictionary<string, bool>();
+            chapterStates = new Dictionary<string, ChapterState>();
+        }
+
+        public ChapterState GetOrCreateChapterState(string chapterId)
+        {
+            if (string.IsNullOrEmpty(chapterId))
+                return null;
+
+            if (!chapterStates.TryGetValue(chapterId, out var state))
+            {
+                state = new ChapterState(chapterId);
+                chapterStates[chapterId] = state;
+            }
+
+            return state;
+        }
+
+        public bool TryGetChapterState(string chapterId, out ChapterState state)
+        {
+            return chapterStates.TryGetValue(chapterId, out state);
+        }
+
+        public void SetCurrentChapter(string chapterId)
+        {
+            currentChapterId = chapterId;
+            _currentChapterState = GetOrCreateChapterState(chapterId);
+        }
+
+        public void ClearCurrentChapterState()
+        {
+            _currentChapterState = null;
+        }
+
+        public void ClearChapterState(string chapterId)
+        {
+            if (chapterStates.TryGetValue(chapterId, out var state))
+            {
+                state.Clear();
+            }
+        }
+
+        public void RemoveChapterState(string chapterId)
+        {
+            chapterStates.Remove(chapterId);
+            if (currentChapterId == chapterId)
+            {
+                _currentChapterState = null;
+            }
         }
     }
 
