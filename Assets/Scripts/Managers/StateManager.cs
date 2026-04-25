@@ -1,6 +1,7 @@
 using UnityEngine;
 using RPG.Core;
 using System.Collections.Generic;
+using System.Text;
 
 namespace RPG.Managers
 {
@@ -14,6 +15,15 @@ namespace RPG.Managers
         public event System.Action<string, int> OnCustomIntChanged;
         public event System.Action<string, string> OnCustomStringChanged;
         public event System.Action<string, bool> OnCustomBoolChanged;
+
+        [Header("Debug Settings")]
+        [SerializeField]
+        private bool enableConditionLogging = true;
+        [SerializeField]
+        private bool enableDetailedLogging = false;
+
+        private StringBuilder _logBuilder = new StringBuilder();
+        private const string LOG_PREFIX = "[StateManager]";
 
         private void Awake()
         {
@@ -35,16 +45,31 @@ namespace RPG.Managers
             return null;
         }
 
+        private ChapterState GetCurrentChapterState()
+        {
+            var gameState = GetCurrentState();
+            return gameState?.CurrentChapterState;
+        }
+
+        #region Global State - Favorability & Reputation
+
         public int GetFavorability(string npcId)
         {
             var state = GetCurrentState();
             if (state == null) return 0;
 
-            if (state.npcStates.TryGetValue(npcId, out var npcState))
+            if (state.globalNPCStates.TryGetValue(npcId, out var npcState))
             {
                 return npcState.favorability;
             }
-            return 0;
+
+            var npcData = DataManager.Instance?.GetNPCData(npcId);
+            if (npcData != null)
+            {
+                return npcData.baseFavorability;
+            }
+
+            return 50;
         }
 
         public FavorabilityLevel GetFavorabilityLevel(string npcId)
@@ -52,7 +77,7 @@ namespace RPG.Managers
             var state = GetCurrentState();
             if (state == null) return FavorabilityLevel.Neutral;
 
-            if (state.npcStates.TryGetValue(npcId, out var npcState))
+            if (state.globalNPCStates.TryGetValue(npcId, out var npcState))
             {
                 return npcState.favorabilityLevel;
             }
@@ -62,14 +87,20 @@ namespace RPG.Managers
         public void ModifyFavorability(string npcId, int amount)
         {
             var state = GetCurrentState();
-            if (state == null) return;
+            if (state == null)
+            {
+                LogWarning($"Cannot modify favorability: no active game state");
+                return;
+            }
 
-            if (!state.npcStates.ContainsKey(npcId))
+            int oldValue = GetFavorability(npcId);
+
+            if (!state.globalNPCStates.ContainsKey(npcId))
             {
                 var npcData = DataManager.Instance?.GetNPCData(npcId);
                 int baseFavorability = npcData != null ? npcData.baseFavorability : 50;
 
-                state.npcStates[npcId] = new NPCState
+                state.globalNPCStates[npcId] = new NPCState
                 {
                     npcId = npcId,
                     favorability = baseFavorability,
@@ -77,29 +108,46 @@ namespace RPG.Managers
                 };
             }
 
-            var npcState = state.npcStates[npcId];
-            npcState.favorability = Mathf.Clamp(npcState.favorability + amount, -100, 100);
-            npcState.favorabilityLevel = CalculateFavorabilityLevel(npcState.favorability);
+            var npcState = state.globalNPCStates[npcId];
+            int newValue = Mathf.Clamp(npcState.favorability + amount, -100, 100);
+            npcState.favorability = newValue;
+            npcState.favorabilityLevel = CalculateFavorabilityLevel(newValue);
 
-            OnFavorabilityChanged?.Invoke(npcId, npcState.favorability);
-            Debug.Log($"[StateManager] Favorability for {npcId} modified by {amount}. New value: {npcState.favorability}");
+            OnFavorabilityChanged?.Invoke(npcId, newValue);
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Favorability for '{npcId}' changed: {oldValue} -> {newValue} (delta: {amount})");
+            }
         }
 
         public void SetFavorability(string npcId, int value)
         {
             var state = GetCurrentState();
-            if (state == null) return;
-
-            if (!state.npcStates.ContainsKey(npcId))
+            if (state == null)
             {
-                state.npcStates[npcId] = new NPCState { npcId = npcId };
+                LogWarning($"Cannot set favorability: no active game state");
+                return;
             }
 
-            var npcState = state.npcStates[npcId];
-            npcState.favorability = Mathf.Clamp(value, -100, 100);
-            npcState.favorabilityLevel = CalculateFavorabilityLevel(npcState.favorability);
+            int oldValue = GetFavorability(npcId);
+            int newValue = Mathf.Clamp(value, -100, 100);
 
-            OnFavorabilityChanged?.Invoke(npcId, npcState.favorability);
+            if (!state.globalNPCStates.ContainsKey(npcId))
+            {
+                state.globalNPCStates[npcId] = new NPCState { npcId = npcId };
+            }
+
+            var npcState = state.globalNPCStates[npcId];
+            npcState.favorability = newValue;
+            npcState.favorabilityLevel = CalculateFavorabilityLevel(newValue);
+
+            OnFavorabilityChanged?.Invoke(npcId, newValue);
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Favorability for '{npcId}' set: {oldValue} -> {newValue}");
+            }
         }
 
         public int GetReputation(string factionId)
@@ -107,7 +155,7 @@ namespace RPG.Managers
             var state = GetCurrentState();
             if (state == null) return 0;
 
-            if (state.factionStates.TryGetValue(factionId, out var factionState))
+            if (state.globalFactionStates.TryGetValue(factionId, out var factionState))
             {
                 return factionState.reputation;
             }
@@ -119,7 +167,7 @@ namespace RPG.Managers
             var state = GetCurrentState();
             if (state == null) return ReputationLevel.Neutral;
 
-            if (state.factionStates.TryGetValue(factionId, out var factionState))
+            if (state.globalFactionStates.TryGetValue(factionId, out var factionState))
             {
                 return factionState.reputationLevel;
             }
@@ -129,11 +177,17 @@ namespace RPG.Managers
         public void ModifyReputation(string factionId, int amount)
         {
             var state = GetCurrentState();
-            if (state == null) return;
-
-            if (!state.factionStates.ContainsKey(factionId))
+            if (state == null)
             {
-                state.factionStates[factionId] = new FactionState
+                LogWarning($"Cannot modify reputation: no active game state");
+                return;
+            }
+
+            int oldValue = GetReputation(factionId);
+
+            if (!state.globalFactionStates.ContainsKey(factionId))
+            {
+                state.globalFactionStates[factionId] = new FactionState
                 {
                     factionId = factionId,
                     reputation = 0,
@@ -141,131 +195,356 @@ namespace RPG.Managers
                 };
             }
 
-            var factionState = state.factionStates[factionId];
-            factionState.reputation = Mathf.Clamp(factionState.reputation + amount, -1000, 1000);
-            factionState.reputationLevel = CalculateReputationLevel(factionState.reputation);
+            var factionState = state.globalFactionStates[factionId];
+            int newValue = Mathf.Clamp(factionState.reputation + amount, -1000, 1000);
+            factionState.reputation = newValue;
+            factionState.reputationLevel = CalculateReputationLevel(newValue);
 
-            OnReputationChanged?.Invoke(factionId, factionState.reputation);
-            Debug.Log($"[StateManager] Reputation for {factionId} modified by {amount}. New value: {factionState.reputation}");
+            OnReputationChanged?.Invoke(factionId, newValue);
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Reputation for '{factionId}' changed: {oldValue} -> {newValue} (delta: {amount})");
+            }
         }
 
         public void SetReputation(string factionId, int value)
         {
             var state = GetCurrentState();
-            if (state == null) return;
-
-            if (!state.factionStates.ContainsKey(factionId))
+            if (state == null)
             {
-                state.factionStates[factionId] = new FactionState { factionId = factionId };
+                LogWarning($"Cannot set reputation: no active game state");
+                return;
             }
 
-            var factionState = state.factionStates[factionId];
-            factionState.reputation = Mathf.Clamp(value, -1000, 1000);
-            factionState.reputationLevel = CalculateReputationLevel(factionState.reputation);
+            int oldValue = GetReputation(factionId);
+            int newValue = Mathf.Clamp(value, -1000, 1000);
 
-            OnReputationChanged?.Invoke(factionId, factionState.reputation);
+            if (!state.globalFactionStates.ContainsKey(factionId))
+            {
+                state.globalFactionStates[factionId] = new FactionState { factionId = factionId };
+            }
+
+            var factionState = state.globalFactionStates[factionId];
+            factionState.reputation = newValue;
+            factionState.reputationLevel = CalculateReputationLevel(newValue);
+
+            OnReputationChanged?.Invoke(factionId, newValue);
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Reputation for '{factionId}' set: {oldValue} -> {newValue}");
+            }
         }
 
-        public bool HasMadeChoice(string choiceId)
+        #endregion
+
+        #region Choice Records
+
+        public bool HasMadeGlobalChoice(string choiceId)
         {
             var state = GetCurrentState();
             if (state == null) return false;
 
-            return state.choiceRecords.ContainsKey(choiceId) && state.choiceRecords[choiceId];
+            return state.globalChoiceRecords.ContainsKey(choiceId) && state.globalChoiceRecords[choiceId];
+        }
+
+        public void RecordGlobalChoice(string choiceId, bool value = true)
+        {
+            var state = GetCurrentState();
+            if (state == null)
+            {
+                LogWarning($"Cannot record choice: no active game state");
+                return;
+            }
+
+            bool oldValue = HasMadeGlobalChoice(choiceId);
+            state.globalChoiceRecords[choiceId] = value;
+
+            OnChoiceRecorded?.Invoke(choiceId);
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Global choice recorded: '{choiceId}' = {value} (was {oldValue})");
+            }
+        }
+
+        public bool HasMadeChapterChoice(string choiceId)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return false;
+
+            return chapterState.chapterChoiceRecords.ContainsKey(choiceId) && 
+                   chapterState.chapterChoiceRecords[choiceId];
+        }
+
+        public void RecordChapterChoice(string choiceId, bool value = true)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null)
+            {
+                LogWarning($"Cannot record chapter choice: no active chapter state");
+                return;
+            }
+
+            bool oldValue = HasMadeChapterChoice(choiceId);
+            chapterState.chapterChoiceRecords[choiceId] = value;
+
+            OnChoiceRecorded?.Invoke(choiceId);
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Chapter choice recorded: '{choiceId}' = {value} (was {oldValue})");
+            }
+        }
+
+        public bool HasMadeChoice(string choiceId)
+        {
+            return HasMadeGlobalChoice(choiceId) || HasMadeChapterChoice(choiceId);
         }
 
         public void RecordChoice(string choiceId, bool value = true)
         {
-            var state = GetCurrentState();
-            if (state == null) return;
+            RecordChapterChoice(choiceId, value);
+        }
 
-            state.choiceRecords[choiceId] = value;
-            OnChoiceRecorded?.Invoke(choiceId);
-            Debug.Log($"[StateManager] Choice recorded: {choiceId} = {value}");
+        #endregion
+
+        #region Custom Values
+
+        public int GetGlobalCustomInt(string key, int defaultValue = 0)
+        {
+            var state = GetCurrentState();
+            if (state == null) return defaultValue;
+
+            if (state.globalCustomIntValues.TryGetValue(key, out var value))
+            {
+                return value;
+            }
+            return defaultValue;
+        }
+
+        public void SetGlobalCustomInt(string key, int value)
+        {
+            var state = GetCurrentState();
+            if (state == null)
+            {
+                LogWarning($"Cannot set custom int: no active game state");
+                return;
+            }
+
+            int oldValue = GetGlobalCustomInt(key);
+            state.globalCustomIntValues[key] = value;
+            OnCustomIntChanged?.Invoke(key, value);
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Global custom int '{key}' set: {oldValue} -> {value}");
+            }
+        }
+
+        public int GetChapterCustomInt(string key, int defaultValue = 0)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return defaultValue;
+
+            if (chapterState.chapterCustomIntValues.TryGetValue(key, out var value))
+            {
+                return value;
+            }
+            return defaultValue;
+        }
+
+        public void SetChapterCustomInt(string key, int value)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null)
+            {
+                LogWarning($"Cannot set chapter custom int: no active chapter state");
+                return;
+            }
+
+            int oldValue = GetChapterCustomInt(key);
+            chapterState.chapterCustomIntValues[key] = value;
+            OnCustomIntChanged?.Invoke(key, value);
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Chapter custom int '{key}' set: {oldValue} -> {value}");
+            }
         }
 
         public int GetCustomInt(string key, int defaultValue = 0)
         {
-            var state = GetCurrentState();
-            if (state == null) return defaultValue;
+            int chapterValue = GetChapterCustomInt(key, int.MinValue);
+            if (chapterValue != int.MinValue)
+                return chapterValue;
 
-            if (state.customIntValues.TryGetValue(key, out var value))
-            {
-                return value;
-            }
-            return defaultValue;
+            return GetGlobalCustomInt(key, defaultValue);
         }
 
         public void SetCustomInt(string key, int value)
         {
-            var state = GetCurrentState();
-            if (state == null) return;
-
-            state.customIntValues[key] = value;
-            OnCustomIntChanged?.Invoke(key, value);
+            SetChapterCustomInt(key, value);
         }
 
-        public void ModifyCustomInt(string key, int amount)
+        public string GetGlobalCustomString(string key, string defaultValue = "")
         {
             var state = GetCurrentState();
-            if (state == null) return;
+            if (state == null) return defaultValue;
 
-            if (!state.customIntValues.ContainsKey(key))
+            if (state.globalCustomStringValues.TryGetValue(key, out var value))
             {
-                state.customIntValues[key] = 0;
+                return value;
+            }
+            return defaultValue;
+        }
+
+        public void SetGlobalCustomString(string key, string value)
+        {
+            var state = GetCurrentState();
+            if (state == null)
+            {
+                LogWarning($"Cannot set custom string: no active game state");
+                return;
             }
 
-            state.customIntValues[key] += amount;
-            OnCustomIntChanged?.Invoke(key, state.customIntValues[key]);
+            string oldValue = GetGlobalCustomString(key);
+            state.globalCustomStringValues[key] = value;
+            OnCustomStringChanged?.Invoke(key, value);
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Global custom string '{key}' set: '{oldValue}' -> '{value}'");
+            }
+        }
+
+        public string GetChapterCustomString(string key, string defaultValue = "")
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return defaultValue;
+
+            if (chapterState.chapterCustomStringValues.TryGetValue(key, out var value))
+            {
+                return value;
+            }
+            return defaultValue;
+        }
+
+        public void SetChapterCustomString(string key, string value)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null)
+            {
+                LogWarning($"Cannot set chapter custom string: no active chapter state");
+                return;
+            }
+
+            string oldValue = GetChapterCustomString(key);
+            chapterState.chapterCustomStringValues[key] = value;
+            OnCustomStringChanged?.Invoke(key, value);
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Chapter custom string '{key}' set: '{oldValue}' -> '{value}'");
+            }
         }
 
         public string GetCustomString(string key, string defaultValue = "")
         {
-            var state = GetCurrentState();
-            if (state == null) return defaultValue;
+            string chapterValue = GetChapterCustomString(key, null);
+            if (chapterValue != null)
+                return chapterValue;
 
-            if (state.customStringValues.TryGetValue(key, out var value))
-            {
-                return value;
-            }
-            return defaultValue;
+            return GetGlobalCustomString(key, defaultValue);
         }
 
         public void SetCustomString(string key, string value)
         {
-            var state = GetCurrentState();
-            if (state == null) return;
-
-            state.customStringValues[key] = value;
-            OnCustomStringChanged?.Invoke(key, value);
+            SetChapterCustomString(key, value);
         }
 
-        public bool GetCustomBool(string key, bool defaultValue = false)
+        public bool GetGlobalCustomBool(string key, bool defaultValue = false)
         {
             var state = GetCurrentState();
             if (state == null) return defaultValue;
 
-            if (state.customBoolValues.TryGetValue(key, out var value))
+            if (state.globalCustomBoolValues.TryGetValue(key, out var value))
             {
                 return value;
             }
             return defaultValue;
         }
 
-        public void SetCustomBool(string key, bool value)
+        public void SetGlobalCustomBool(string key, bool value)
         {
             var state = GetCurrentState();
-            if (state == null) return;
+            if (state == null)
+            {
+                LogWarning($"Cannot set custom bool: no active game state");
+                return;
+            }
 
-            state.customBoolValues[key] = value;
+            bool oldValue = GetGlobalCustomBool(key);
+            state.globalCustomBoolValues[key] = value;
             OnCustomBoolChanged?.Invoke(key, value);
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Global custom bool '{key}' set: {oldValue} -> {value}");
+            }
         }
 
-        public void ToggleCustomBool(string key)
+        public bool GetChapterCustomBool(string key, bool defaultValue = false)
         {
-            var current = GetCustomBool(key);
-            SetCustomBool(key, !current);
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return defaultValue;
+
+            if (chapterState.chapterCustomBoolValues.TryGetValue(key, out var value))
+            {
+                return value;
+            }
+            return defaultValue;
         }
+
+        public void SetChapterCustomBool(string key, bool value)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null)
+            {
+                LogWarning($"Cannot set chapter custom bool: no active chapter state");
+                return;
+            }
+
+            bool oldValue = GetChapterCustomBool(key);
+            chapterState.chapterCustomBoolValues[key] = value;
+            OnCustomBoolChanged?.Invoke(key, value);
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Chapter custom bool '{key}' set: {oldValue} -> {value}");
+            }
+        }
+
+        public bool GetCustomBool(string key, bool defaultValue = false)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState != null && chapterState.chapterCustomBoolValues.ContainsKey(key))
+            {
+                return chapterState.chapterCustomBoolValues[key];
+            }
+
+            return GetGlobalCustomBool(key, defaultValue);
+        }
+
+        public void SetCustomBool(string key, bool value)
+        {
+            SetChapterCustomBool(key, value);
+        }
+
+        #endregion
+
+        #region Chapter Management
 
         public string GetCurrentChapterId()
         {
@@ -276,12 +555,23 @@ namespace RPG.Managers
         public void SetCurrentChapterId(string chapterId)
         {
             var state = GetCurrentState();
-            if (state == null) return;
+            if (state == null)
+            {
+                LogWarning($"Cannot set chapter: no active game state");
+                return;
+            }
 
-            state.currentChapterId = chapterId;
+            string oldChapter = state.currentChapterId;
+            state.SetCurrentChapter(chapterId);
+
             if (!state.completedChapterIds.Contains(chapterId))
             {
                 state.completedChapterIds.Add(chapterId);
+            }
+
+            if (enableConditionLogging)
+            {
+                LogDebug($"Chapter changed: {oldChapter} -> {chapterId}");
             }
         }
 
@@ -292,6 +582,10 @@ namespace RPG.Managers
 
             return state.completedChapterIds.Contains(chapterId);
         }
+
+        #endregion
+
+        #region Ending Management
 
         public bool IsEndingUnlocked(string endingId)
         {
@@ -304,98 +598,180 @@ namespace RPG.Managers
         public void UnlockEnding(string endingId)
         {
             var state = GetCurrentState();
-            if (state == null) return;
+            if (state == null)
+            {
+                LogWarning($"Cannot unlock ending: no active game state");
+                return;
+            }
 
             if (!state.unlockedEndingIds.Contains(endingId))
             {
                 state.unlockedEndingIds.Add(endingId);
-                Debug.Log($"[StateManager] Ending unlocked: {endingId}");
+                if (enableConditionLogging)
+                {
+                    LogDebug($"Ending unlocked: {endingId}");
+                }
             }
         }
 
+        #endregion
+
+        #region Task History & Order
+
+        public int GetTaskCompletionOrder(string taskId)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return -1;
+
+            return chapterState.GetTaskCompletionOrder(taskId);
+        }
+
+        public bool WasTaskCompletedBefore(string taskIdA, string taskIdB)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return false;
+
+            return chapterState.WasTaskCompletedBefore(taskIdA, taskIdB);
+        }
+
+        public List<string> GetCompletedTasksInOrder(TaskType type)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return new List<string>();
+
+            return chapterState.GetCompletedTasksInOrder(type);
+        }
+
+        #endregion
+
+        #region Dialogue History
+
+        public bool HasDialogueBeenViewed(string dialogueId)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return false;
+
+            return chapterState.chapterDialogueHistory.ContainsKey(dialogueId);
+        }
+
+        public int GetDialogueViewCount(string dialogueId)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return 0;
+
+            if (chapterState.chapterDialogueHistory.TryGetValue(dialogueId, out var entry))
+            {
+                return entry.viewCount;
+            }
+            return 0;
+        }
+
+        public bool WasChoiceSelectedInDialogue(string dialogueId, string choiceId)
+        {
+            var chapterState = GetCurrentChapterState();
+            if (chapterState == null) return false;
+
+            if (chapterState.chapterDialogueHistory.TryGetValue(dialogueId, out var entry))
+            {
+                return entry.selectedChoiceIds?.Contains(choiceId) ?? false;
+            }
+            return false;
+        }
+
+        #endregion
+
+        #region Condition Evaluation
+
         public bool EvaluateCondition(ConditionData condition)
         {
-            if (condition == null) return true;
-
-            bool result = false;
-
-            switch (condition.conditionType)
+            if (condition == null)
             {
-                case ConditionType.TaskStatus:
-                    result = TaskManager.Instance?.IsTaskInStatus(condition.targetId, (TaskStatus)condition.intValue) ?? false;
-                    break;
-
-                case ConditionType.HasItem:
-                    result = InventoryManager.Instance?.HasItem(condition.targetId, condition.intValue) ?? false;
-                    break;
-
-                case ConditionType.HasClue:
-                    result = ClueManager.Instance?.HasClue(condition.targetId) ?? false;
-                    break;
-
-                case ConditionType.NPCFavorability:
-                    int favorability = GetFavorability(condition.targetId);
-                    result = favorability >= condition.intValue;
-                    break;
-
-                case ConditionType.FactionReputation:
-                    int reputation = GetReputation(condition.targetId);
-                    result = reputation >= condition.intValue;
-                    break;
-
-                case ConditionType.ChapterProgress:
-                    result = HasCompletedChapter(condition.targetId);
-                    break;
-
-                case ConditionType.ChoiceMade:
-                    result = HasMadeChoice(condition.targetId);
-                    break;
-
-                case ConditionType.Custom:
-                    result = EvaluateCustomCondition(condition);
-                    break;
-
-                default:
-                    result = true;
-                    break;
+                if (enableDetailedLogging)
+                {
+                    LogDebug("Condition is null, returning true by default");
+                }
+                return true;
             }
 
-            return condition.invertCondition ? !result : result;
+            var engine = ConditionEvaluationEngine.Instance;
+            var result = engine.EvaluateSingleCondition(condition, 0);
+
+            if (enableDetailedLogging)
+            {
+                LogDebug($"Condition evaluated: {condition.conditionType} (target: {condition.targetId}) -> {result.Success}");
+                if (!result.Success && !string.IsNullOrEmpty(result.FailureReason))
+                {
+                    LogDebug($"  Failure reason: {result.FailureReason}");
+                }
+            }
+
+            return result.Success;
         }
 
         public bool EvaluateAllConditions(List<ConditionData> conditions)
         {
             if (conditions == null || conditions.Count == 0)
-                return true;
-
-            foreach (var condition in conditions)
             {
-                if (!EvaluateCondition(condition))
-                    return false;
+                if (enableDetailedLogging)
+                {
+                    LogDebug("Condition list is empty, returning true by default");
+                }
+                return true;
             }
+
+            if (enableConditionLogging)
+            {
+                _logBuilder.Clear();
+                _logBuilder.AppendLine($"{LOG_PREFIX} Evaluating {conditions.Count} condition(s):");
+            }
+
+            for (int i = 0; i < conditions.Count; i++)
+            {
+                var condition = conditions[i];
+                var result = EvaluateCondition(condition);
+
+                if (enableConditionLogging)
+                {
+                    _logBuilder.AppendLine($"  [{i + 1}] {condition.conditionType}: target='{condition.targetId}', intValue={condition.intValue}");
+                    _logBuilder.AppendLine($"      -> {result}");
+                }
+
+                if (!result)
+                {
+                    if (enableConditionLogging)
+                    {
+                        _logBuilder.AppendLine("  RESULT: ALL CONDITIONS NOT MET (failed early)");
+                        LogDebug(_logBuilder.ToString());
+                    }
+                    return false;
+                }
+            }
+
+            if (enableConditionLogging)
+            {
+                _logBuilder.AppendLine("  RESULT: ALL CONDITIONS MET");
+                LogDebug(_logBuilder.ToString());
+            }
+
             return true;
         }
 
-        private bool EvaluateCustomCondition(ConditionData condition)
+        public bool EvaluateConditionGroup(ConditionGroupData group, out List<ConditionEvaluationEngine.EvaluationResult> results)
         {
-            if (string.IsNullOrEmpty(condition.customLogicId))
-                return condition.boolValue;
-
-            switch (condition.customLogicId.ToLower())
-            {
-                case "check_custom_int":
-                    return GetCustomInt(condition.stringValue) >= condition.intValue;
-
-                case "check_custom_bool":
-                    return GetCustomBool(condition.stringValue) == condition.boolValue;
-
-                case "check_custom_string":
-                    return GetCustomString(condition.stringValue) == condition.targetId;
-
-                default:
-                    return condition.boolValue;
-            }
+            var engine = ConditionEvaluationEngine.Instance;
+            return engine.EvaluateConditionGroup(group, out results);
         }
+
+        public void ClearConditionCache()
+        {
+            var engine = ConditionEvaluationEngine.Instance;
+            engine.ClearCache();
+            LogDebug("Condition cache cleared");
+        }
+
+        #endregion
+
+        #region Helper Methods
 
         private FavorabilityLevel CalculateFavorabilityLevel(int favorability)
         {
@@ -417,5 +793,17 @@ namespace RPG.Managers
             if (reputation < 500) return ReputationLevel.Honored;
             return ReputationLevel.Revered;
         }
+
+        private void LogDebug(string message)
+        {
+            Debug.Log($"{LOG_PREFIX} {message}");
+        }
+
+        private void LogWarning(string message)
+        {
+            Debug.LogWarning($"{LOG_PREFIX} {message}");
+        }
+
+        #endregion
     }
 }
