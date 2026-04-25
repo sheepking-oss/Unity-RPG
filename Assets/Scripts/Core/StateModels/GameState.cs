@@ -25,6 +25,12 @@ namespace RPG.Core
         public List<string> unlockedEndingIds;
         public List<string> completedChapterIds;
 
+        public List<TaskHistoryEntry> taskHistory;
+        public int globalTaskCompletionCounter;
+
+        public Dictionary<string, DialogueHistoryEntry> dialogueHistory;
+        public int globalDialogueViewCounter;
+
         public GameState()
         {
             saveId = Guid.NewGuid().ToString();
@@ -41,6 +47,10 @@ namespace RPG.Core
             customBoolValues = new Dictionary<string, bool>();
             unlockedEndingIds = new List<string>();
             completedChapterIds = new List<string>();
+            taskHistory = new List<TaskHistoryEntry>();
+            globalTaskCompletionCounter = 0;
+            dialogueHistory = new Dictionary<string, DialogueHistoryEntry>();
+            globalDialogueViewCounter = 0;
         }
     }
 
@@ -136,5 +146,19 @@ namespace RPG.Core
         public string itemId;
         public int count;
         public bool isEquipped;
+    }
+
+    [Serializable]
+    public class DialogueHistoryEntry
+    {
+        public string dialogueId;
+        public string npcId;
+        public int viewOrder;
+        public DateTime firstViewTime;
+        public DateTime lastViewTime;
+        public int viewCount;
+        public List<string> selectedChoiceIds;
+        public bool isCompleted;
+        public string endingNodeId;
     }
 }
