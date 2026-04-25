@@ -1,0 +1,22 @@
+{
+  "chapterId": "chapter_00",
+  "chapterNameKey": "chapter_prologue_name",
+  "chapterDescriptionKey": "chapter_prologue_desc",
+  "chapterOrder": 0,
+  "sceneName": "Scene_Prologue",
+  "availableTaskIds": [
+    "task_main_001",
+    "task_side_001"
+  ],
+  "availableNPCIds": [
+    "npc_elder",
+    "npc_merchant",
+    "npc_mystery"
+  ],
+  "unlockConditions": [],
+  "onEnterActions": [],
+  "onCompleteActions": [],
+  "nextChapterId": "chapter_01",
+  "isPrologue": true,
+  "isEpilogue": false
+}

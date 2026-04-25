@@ -1,0 +1,78 @@
+{
+  "taskId": "task_main_001",
+  "taskNameKey": "task_main_001_name",
+  "taskDescriptionKey": "task_main_001_desc",
+  "taskType": 0,
+  "chapterId": "chapter_00",
+  "parentTaskId": "",
+  "prerequisiteTaskIds": [],
+  "unlockConditions": [],
+  "objectives": [
+    {
+      "objectiveId": "obj_001",
+      "objectiveType": 0,
+      "descriptionKey": "task_main_001_obj_talk_elder",
+      "targetId": "npc_elder",
+      "targetCount": 1,
+      "currentCount": 0,
+      "completionConditions": [],
+      "isOptional": false,
+      "isHidden": false
+    },
+    {
+      "objectiveId": "obj_002",
+      "objectiveType": 0,
+      "descriptionKey": "task_main_001_obj_talk_merchant",
+      "targetId": "npc_merchant",
+      "targetCount": 1,
+      "currentCount": 0,
+      "completionConditions": [],
+      "isOptional": false,
+      "isHidden": false
+    },
+    {
+      "objectiveId": "obj_003",
+      "objectiveType": 2,
+      "descriptionKey": "task_main_001_obj_find_clue",
+      "targetId": "clue_ancient_symbol",
+      "targetCount": 1,
+      "currentCount": 0,
+      "completionConditions": [],
+      "isOptional": false,
+      "isHidden": false
+    }
+  ],
+  "rewards": [
+    {
+      "rewardType": 1,
+      "itemId": "",
+      "npcId": "npc_elder",
+      "factionId": "",
+      "amount": 20,
+      "customRewardId": ""
+    },
+    {
+      "rewardType": 3,
+      "itemId": "",
+      "npcId": "",
+      "factionId": "",
+      "amount": 100,
+      "customRewardId": ""
+    }
+  ],
+  "onStartActions": [],
+  "onCompleteActions": [
+    {
+      "actionType": 8,
+      "targetId": "chapter_00",
+      "intValue": 0,
+      "stringValue": "",
+      "boolValue": false,
+      "floatValue": 0,
+      "customLogicId": ""
+    }
+  ],
+  "onFailActions": [],
+  "isRepeatable": false,
+  "priority": 100
+}

@@ -1,0 +1,32 @@
+{
+  "endingId": "ending_bad",
+  "endingNameKey": "ending_bad_name",
+  "endingDescriptionKey": "ending_bad_desc",
+  "endingType": 2,
+  "unlockConditions": [
+    {
+      "conditionType": 4,
+      "targetId": "npc_elder",
+      "intValue": 30,
+      "stringValue": "",
+      "boolValue": false,
+      "invertCondition": true,
+      "customLogicId": ""
+    },
+    {
+      "conditionType": 0,
+      "targetId": "task_main_001",
+      "intValue": 3,
+      "stringValue": "",
+      "boolValue": false,
+      "invertCondition": false,
+      "customLogicId": ""
+    }
+  ],
+  "onTriggerActions": [],
+  "cutsceneId": "cutscene_ending_bad",
+  "sceneName": "Scene_Ending_Bad",
+  "priority": 30,
+  "isSecret": false,
+  "isTrueEnding": false
+}

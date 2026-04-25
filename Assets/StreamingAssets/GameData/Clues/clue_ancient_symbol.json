@@ -1,0 +1,17 @@
+{
+  "clueId": "clue_ancient_symbol",
+  "clueNameKey": "clue_ancient_symbol_name",
+  "clueDescriptionKey": "clue_ancient_symbol_desc",
+  "clueDetailKey": "clue_ancient_symbol_detail",
+  "clueCategory": "category_artifact",
+  "relatedNPCId": "",
+  "relatedTaskId": "task_main_001",
+  "relatedLocationId": "location_ancient_ruins",
+  "iconId": "icon_symbol",
+  "isImportant": true,
+  "isHidden": true,
+  "prerequisiteClueIds": [
+    "clue_forest_map"
+  ],
+  "unlockConditions": []
+}

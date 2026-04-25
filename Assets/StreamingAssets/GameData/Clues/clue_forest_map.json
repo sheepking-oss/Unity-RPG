@@ -1,0 +1,15 @@
+{
+  "clueId": "clue_forest_map",
+  "clueNameKey": "clue_forest_map_name",
+  "clueDescriptionKey": "clue_forest_map_desc",
+  "clueDetailKey": "clue_forest_map_detail",
+  "clueCategory": "category_location",
+  "relatedNPCId": "npc_elder",
+  "relatedTaskId": "task_main_001",
+  "relatedLocationId": "location_forest",
+  "iconId": "icon_map",
+  "isImportant": true,
+  "isHidden": false,
+  "prerequisiteClueIds": [],
+  "unlockConditions": []
+}

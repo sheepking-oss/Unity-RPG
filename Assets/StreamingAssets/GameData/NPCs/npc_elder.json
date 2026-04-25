@@ -1,0 +1,21 @@
+{
+  "npcId": "npc_elder",
+  "npcNameKey": "npc_elder_name",
+  "displayName": "村长",
+  "portraitId": "portrait_elder",
+  "defaultPortraitId": "portrait_elder",
+  "factionId": "faction_village",
+  "baseFavorability": 50,
+  "locationId": "location_village_hall",
+  "dialogueIds": [
+    "dialogue_elder_001",
+    "dialogue_elder_002"
+  ],
+  "taskIds": [
+    "task_main_001",
+    "task_main_002"
+  ],
+  "isImportant": true,
+  "isShopkeeper": false,
+  "specialTag": "story_important"
+}

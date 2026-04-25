@@ -1,0 +1,279 @@
+{
+  "dialogueId": "dialogue_elder_002",
+  "npcId": "npc_elder",
+  "chapterId": "chapter_00",
+  "unlockConditions": [
+    {
+      "conditionType": 6,
+      "targetId": "refused_elder_first",
+      "intValue": 0,
+      "stringValue": "",
+      "boolValue": true,
+      "invertCondition": false,
+      "customLogicId": ""
+    }
+  ],
+  "isRepeatable": true,
+  "isCutscene": false,
+  "nodes": [
+    {
+      "nodeId": "start",
+      "nodeType": 0,
+      "speakerId": "",
+      "speakerName": "",
+      "portraitId": "",
+      "textKey": "",
+      "textContent": "",
+      "choices": [],
+      "conditions": [],
+      "trueNodeId": "",
+      "falseNodeId": "",
+      "actions": [],
+      "nextNodeId": "greeting",
+      "targetTaskId": ""
+    },
+    {
+      "nodeId": "greeting",
+      "nodeType": 1,
+      "speakerId": "npc_elder",
+      "speakerName": "村长",
+      "portraitId": "portrait_elder",
+      "textKey": "dialogue_elder_002_greeting",
+      "textContent": "你回来啦。改变主意了吗？",
+      "choices": [],
+      "conditions": [],
+      "trueNodeId": "",
+      "falseNodeId": "",
+      "actions": [],
+      "nextNodeId": "check_task_status",
+      "targetTaskId": ""
+    },
+    {
+      "nodeId": "check_task_status",
+      "nodeType": 3,
+      "speakerId": "",
+      "speakerName": "",
+      "portraitId": "",
+      "textKey": "",
+      "textContent": "",
+      "choices": [],
+      "conditions": [
+        {
+          "conditionType": 0,
+          "targetId": "task_main_001",
+          "intValue": 2,
+          "stringValue": "",
+          "boolValue": false,
+          "invertCondition": false,
+          "customLogicId": ""
+        }
+      ],
+      "trueNodeId": "task_already_accepted",
+      "falseNodeId": "offer_task_again",
+      "actions": [],
+      "nextNodeId": "",
+      "targetTaskId": ""
+    },
+    {
+      "nodeId": "offer_task_again",
+      "nodeType": 2,
+      "speakerId": "",
+      "speakerName": "",
+      "portraitId": "",
+      "textKey": "",
+      "textContent": "",
+      "choices": [
+        {
+          "choiceId": "choice_help_now",
+          "textKey": "dialogue_elder_002_choice_help",
+          "textContent": "是的，我准备好了。",
+          "displayConditions": [],
+          "selectActions": [
+            {
+              "actionType": 7,
+              "targetId": "npc_elder",
+              "intValue": 15,
+              "stringValue": "",
+              "boolValue": false,
+              "floatValue": 0,
+              "customLogicId": ""
+            },
+            {
+              "actionType": 0,
+              "targetId": "task_main_001",
+              "intValue": 0,
+              "stringValue": "",
+              "boolValue": false,
+              "floatValue": 0,
+              "customLogicId": ""
+            }
+          ],
+          "nextNodeId": "accept_help",
+          "isLocked": false,
+          "lockedReasonKey": ""
+        },
+        {
+          "choiceId": "choice_still_need_time",
+          "textKey": "dialogue_elder_002_choice_needtime",
+          "textContent": "还需要一点时间。",
+          "displayConditions": [],
+          "selectActions": [
+            {
+              "actionType": 7,
+              "targetId": "npc_elder",
+              "intValue": -3,
+              "stringValue": "",
+              "boolValue": false,
+              "floatValue": 0,
+              "customLogicId": ""
+            }
+          ],
+          "nextNodeId": "refuse_again",
+          "isLocked": false,
+          "lockedReasonKey": ""
+        }
+      ],
+      "conditions": [],
+      "trueNodeId": "",
+      "falseNodeId": "",
+      "actions": [],
+      "nextNodeId": "",
+      "targetTaskId": ""
+    },
+    {
+      "nodeId": "accept_help",
+      "nodeType": 1,
+      "speakerId": "npc_elder",
+      "speakerName": "村长",
+      "portraitId": "portrait_elder",
+      "textKey": "dialogue_elder_002_accept",
+      "textContent": "太好了！我就知道你会做出正确的选择。这座村庄需要像你这样勇敢的人。",
+      "choices": [],
+      "conditions": [],
+      "trueNodeId": "",
+      "falseNodeId": "",
+      "actions": [
+        {
+          "actionType": 4,
+          "targetId": "item_key_001",
+          "intValue": 1,
+          "stringValue": "",
+          "boolValue": false,
+          "floatValue": 0,
+          "customLogicId": ""
+        },
+        {
+          "actionType": 6,
+          "targetId": "clue_forest_map",
+          "intValue": 0,
+          "stringValue": "",
+          "boolValue": false,
+          "floatValue": 0,
+          "customLogicId": ""
+        }
+      ],
+      "nextNodeId": "end",
+      "targetTaskId": ""
+    },
+    {
+      "nodeId": "refuse_again",
+      "nodeType": 1,
+      "speakerId": "npc_elder",
+      "speakerName": "村长",
+      "portraitId": "portrait_elder",
+      "textKey": "dialogue_elder_002_refuse",
+      "textContent": "我明白了。但请记住，时间不等人。黑暗正在逼近，我们不能永远等待。",
+      "choices": [],
+      "conditions": [],
+      "trueNodeId": "",
+      "falseNodeId": "",
+      "actions": [],
+      "nextNodeId": "end",
+      "targetTaskId": ""
+    },
+    {
+      "nodeId": "task_already_accepted",
+      "nodeType": 3,
+      "speakerId": "",
+      "speakerName": "",
+      "portraitId": "",
+      "textKey": "",
+      "textContent": "",
+      "choices": [],
+      "conditions": [
+        {
+          "conditionType": 0,
+          "targetId": "task_main_001",
+          "intValue": 3,
+          "stringValue": "",
+          "boolValue": false,
+          "invertCondition": false,
+          "customLogicId": ""
+        }
+      ],
+      "trueNodeId": "task_completed",
+      "falseNodeId": "task_in_progress",
+      "actions": [],
+      "nextNodeId": "",
+      "targetTaskId": ""
+    },
+    {
+      "nodeId": "task_in_progress",
+      "nodeType": 1,
+      "speakerId": "npc_elder",
+      "speakerName": "村长",
+      "portraitId": "portrait_elder",
+      "textKey": "dialogue_elder_002_inprogress",
+      "textContent": "进展如何？记住，商人那里可能有你需要的补给。神秘的旅人也可能知道些什么。",
+      "choices": [],
+      "conditions": [],
+      "trueNodeId": "",
+      "falseNodeId": "",
+      "actions": [],
+      "nextNodeId": "end",
+      "targetTaskId": ""
+    },
+    {
+      "nodeId": "task_completed",
+      "nodeType": 1,
+      "speakerId": "npc_elder",
+      "speakerName": "村长",
+      "portraitId": "portrait_elder",
+      "textKey": "dialogue_elder_002_completed",
+      "textContent": "你做得很好，冒险者。你带给我们的信息非常重要。现在，我想和你谈谈更重要的事情...",
+      "choices": [],
+      "conditions": [],
+      "trueNodeId": "",
+      "falseNodeId": "",
+      "actions": [
+        {
+          "actionType": 0,
+          "targetId": "task_main_002",
+          "intValue": 0,
+          "stringValue": "",
+          "boolValue": false,
+          "floatValue": 0,
+          "customLogicId": ""
+        }
+      ],
+      "nextNodeId": "end",
+      "targetTaskId": ""
+    },
+    {
+      "nodeId": "end",
+      "nodeType": 5,
+      "speakerId": "",
+      "speakerName": "",
+      "portraitId": "",
+      "textKey": "",
+      "textContent": "",
+      "choices": [],
+      "conditions": [],
+      "trueNodeId": "",
+      "falseNodeId": "",
+      "actions": [],
+      "nextNodeId": "",
+      "targetTaskId": ""
+    }
+  ]
+}

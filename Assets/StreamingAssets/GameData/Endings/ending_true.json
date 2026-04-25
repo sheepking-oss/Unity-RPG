@@ -1,0 +1,77 @@
+{
+  "endingId": "ending_true",
+  "endingNameKey": "ending_true_name",
+  "endingDescriptionKey": "ending_true_desc",
+  "endingType": 4,
+  "unlockConditions": [
+    {
+      "conditionType": 2,
+      "targetId": "clue_ancient_symbol",
+      "intValue": 0,
+      "stringValue": "",
+      "boolValue": true,
+      "invertCondition": false,
+      "customLogicId": ""
+    },
+    {
+      "conditionType": 2,
+      "targetId": "clue_forest_map",
+      "intValue": 0,
+      "stringValue": "",
+      "boolValue": true,
+      "invertCondition": false,
+      "customLogicId": ""
+    },
+    {
+      "conditionType": 4,
+      "targetId": "npc_elder",
+      "intValue": 90,
+      "stringValue": "",
+      "boolValue": false,
+      "invertCondition": false,
+      "customLogicId": ""
+    },
+    {
+      "conditionType": 0,
+      "targetId": "task_main_001",
+      "intValue": 3,
+      "stringValue": "",
+      "boolValue": false,
+      "invertCondition": false,
+      "customLogicId": ""
+    },
+    {
+      "conditionType": 0,
+      "targetId": "task_side_001",
+      "intValue": 3,
+      "stringValue": "",
+      "boolValue": false,
+      "invertCondition": false,
+      "customLogicId": ""
+    },
+    {
+      "conditionType": 6,
+      "targetId": "choice_help",
+      "intValue": 0,
+      "stringValue": "",
+      "boolValue": true,
+      "invertCondition": false,
+      "customLogicId": ""
+    },
+    {
+      "conditionType": 7,
+      "targetId": "chapter_01",
+      "intValue": 0,
+      "stringValue": "",
+      "boolValue": true,
+      "invertCondition": false,
+      "customLogicId": ""
+    }
+  ],
+  "onTriggerActions": [],
+  "cutsceneId": "cutscene_ending_true",
+  "sceneName": "Scene_Ending_True",
+  "priority": 100,
+  "isSecret": false,
+  "isTrueEnding": true
+}

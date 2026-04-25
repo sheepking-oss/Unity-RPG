@@ -1,0 +1,19 @@
+{
+  "npcId": "npc_merchant",
+  "npcNameKey": "npc_merchant_name",
+  "displayName": "商人",
+  "portraitId": "portrait_merchant",
+  "defaultPortraitId": "portrait_merchant",
+  "factionId": "faction_village",
+  "baseFavorability": 30,
+  "locationId": "location_village_shop",
+  "dialogueIds": [
+    "dialogue_merchant_001"
+  ],
+  "taskIds": [
+    "task_side_001"
+  ],
+  "isImportant": false,
+  "isShopkeeper": true,
+  "specialTag": ""
+}

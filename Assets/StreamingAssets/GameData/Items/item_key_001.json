@@ -1,0 +1,15 @@
+{
+  "itemId": "item_key_001",
+  "itemNameKey": "item_key_001_name",
+  "itemDescriptionKey": "item_key_001_desc",
+  "itemType": 4,
+  "iconId": "icon_key",
+  "maxStack": 1,
+  "isStackable": false,
+  "isDroppable": false,
+  "isTradable": false,
+  "isKeyItem": true,
+  "useConditions": [],
+  "useActions": [],
+  "specialTag": "forest_entrance_key"
+}

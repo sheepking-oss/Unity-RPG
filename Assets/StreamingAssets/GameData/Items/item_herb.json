@@ -1,0 +1,15 @@
+{
+  "itemId": "item_herb",
+  "itemNameKey": "item_herb_name",
+  "itemDescriptionKey": "item_herb_desc",
+  "itemType": 3,
+  "iconId": "icon_herb",
+  "maxStack": 99,
+  "isStackable": true,
+  "isDroppable": true,
+  "isTradable": true,
+  "isKeyItem": false,
+  "useConditions": [],
+  "useActions": [],
+  "specialTag": ""
+}

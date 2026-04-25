@@ -1,0 +1,46 @@
+{
+  "taskId": "task_side_001",
+  "taskNameKey": "task_side_001_name",
+  "taskDescriptionKey": "task_side_001_desc",
+  "taskType": 1,
+  "chapterId": "chapter_00",
+  "parentTaskId": "",
+  "prerequisiteTaskIds": [],
+  "unlockConditions": [],
+  "objectives": [
+    {
+      "objectiveId": "obj_001",
+      "objectiveType": 1,
+      "descriptionKey": "task_side_001_obj_collect",
+      "targetId": "item_herb",
+      "targetCount": 5,
+      "currentCount": 0,
+      "completionConditions": [],
+      "isOptional": false,
+      "isHidden": false
+    }
+  ],
+  "rewards": [
+    {
+      "rewardType": 0,
+      "itemId": "item_potion",
+      "npcId": "",
+      "factionId": "",
+      "amount": 3,
+      "customRewardId": ""
+    },
+    {
+      "rewardType": 3,
+      "itemId": "",
+      "npcId": "",
+      "factionId": "",
+      "amount": 50,
+      "customRewardId": ""
+    }
+  ],
+  "onStartActions": [],
+  "onCompleteActions": [],
+  "onFailActions": [],
+  "isRepeatable": true,
+  "priority": 50
+}

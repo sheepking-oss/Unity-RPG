@@ -1,0 +1,200 @@
+{
+  "dialogueId": "dialogue_elder_001",
+  "npcId": "npc_elder",
+  "chapterId": "chapter_00",
+  "unlockConditions": [],
+  "isRepeatable": false,
+  "isCutscene": false,
+  "nodes": [
+    {
+      "nodeId": "start",
+      "nodeType": 0,
+      "speakerId": "",
+      "speakerName": "",
+      "portraitId": "",
+      "textKey": "",
+      "textContent": "",
+      "choices": [],
+      "conditions": [],
+      "trueNodeId": "",
+      "falseNodeId": "",
+      "actions": [],
+      "nextNodeId": "greeting",
+      "targetTaskId": ""
+    },
+    {
+      "nodeId": "greeting",
+      "nodeType": 1,
+      "speakerId": "npc_elder",
+      "speakerName": "村长",
+      "portraitId": "portrait_elder",
+      "textKey": "dialogue_elder_001_greeting",
+      "textContent": "欢迎来到我们的村庄，冒险者。我听说你正在寻找传说中的古老遗物。",
+      "choices": [],
+      "conditions": [],
+      "trueNodeId": "",
+      "falseNodeId": "",
+      "actions": [],
+      "nextNodeId": "choice_1",
+      "targetTaskId": ""
+    },
+    {
+      "nodeId": "choice_1",
+      "nodeType": 2,
+      "speakerId": "",
+      "speakerName": "",
+      "portraitId": "",
+      "textKey": "",
+      "textContent": "",
+      "choices": [
+        {
+          "choiceId": "choice_help",
+          "textKey": "dialogue_elder_001_choice_help",
+          "textContent": "我很乐意帮助你们。",
+          "displayConditions": [],
+          "selectActions": [
+            {
+              "actionType": 7,
+              "targetId": "npc_elder",
+              "intValue": 10,
+              "stringValue": "",
+              "boolValue": false,
+              "floatValue": 0,
+              "customLogicId": ""
+            },
+            {
+              "actionType": 0,
+              "targetId": "task_main_001",
+              "intValue": 0,
+              "stringValue": "",
+              "boolValue": false,
+              "floatValue": 0,
+              "customLogicId": ""
+            }
+          ],
+          "nextNodeId": "accept_help",
+          "isLocked": false,
+          "lockedReasonKey": ""
+        },
+        {
+          "choiceId": "choice_refuse",
+          "textKey": "dialogue_elder_001_choice_refuse",
+          "textContent": "这听起来很危险，我需要考虑一下。",
+          "displayConditions": [],
+          "selectActions": [
+            {
+              "actionType": 7,
+              "targetId": "npc_elder",
+              "intValue": -5,
+              "stringValue": "",
+              "boolValue": false,
+              "floatValue": 0,
+              "customLogicId": ""
+            },
+            {
+              "actionType": 12,
+              "targetId": "refused_elder_first",
+              "intValue": 0,
+              "stringValue": "",
+              "boolValue": true,
+              "floatValue": 0,
+              "customLogicId": ""
+            }
+          ],
+          "nextNodeId": "refuse_help",
+          "isLocked": false,
+          "lockedReasonKey": ""
+        }
+      ],
+      "conditions": [],
+      "trueNodeId": "",
+      "falseNodeId": "",
+      "actions": [],
+      "nextNodeId": "",
+      "targetTaskId": ""
+    },
+    {
+      "nodeId": "accept_help",
+      "nodeType": 1,
+      "speakerId": "npc_elder",
+      "speakerName": "村长",
+      "portraitId": "portrait_elder",
+      "textKey": "dialogue_elder_001_accept",
+      "textContent": "太好了！我们的村庄正面临一场危机。森林深处的古老遗迹中，出现了奇怪的光芒。我需要你去调查那里，并带回任何发现的线索。",
+      "choices": [],
+      "conditions": [],
+      "trueNodeId": "",
+      "falseNodeId": "",
+      "actions": [],
+      "nextNodeId": "task_info",
+      "targetTaskId": ""
+    },
+    {
+      "nodeId": "task_info",
+      "nodeType": 1,
+      "speakerId": "npc_elder",
+      "speakerName": "村长",
+      "portraitId": "portrait_elder",
+      "textKey": "dialogue_elder_001_taskinfo",
+      "textContent": "商人可能有你需要的补给。另外，村庄里有一位神秘的旅人，也许你该和他谈谈。小心行事，冒险者。",
+      "choices": [],
+      "conditions": [],
+      "trueNodeId": "",
+      "falseNodeId": "",
+      "actions": [
+        {
+          "actionType": 4,
+          "targetId": "item_key_001",
+          "intValue": 1,
+          "stringValue": "",
+          "boolValue": false,
+          "floatValue": 0,
+          "customLogicId": ""
+        },
+        {
+          "actionType": 6,
+          "targetId": "clue_forest_map",
+          "intValue": 0,
+          "stringValue": "",
+          "boolValue": false,
+          "floatValue": 0,
+          "customLogicId": ""
+        }
+      ],
+      "nextNodeId": "end",
+      "targetTaskId": ""
+    },
+    {
+      "nodeId": "refuse_help",
+      "nodeType": 1,
+      "speakerId": "npc_elder",
+      "speakerName": "村长",
+      "portraitId": "portrait_elder",
+      "textKey": "dialogue_elder_001_refuse",
+      "textContent": "我理解你的顾虑。这确实不是个轻松的任务。但如果你改变主意了，随时回来找我。",
+      "choices": [],
+      "conditions": [],
+      "trueNodeId": "",
+      "falseNodeId": "",
+      "actions": [],
+      "nextNodeId": "end",
+      "targetTaskId": ""
+    },
+    {
+      "nodeId": "end",
+      "nodeType": 5,
+      "speakerId": "",
+      "speakerName": "",
+      "portraitId": "",
+      "textKey": "",
+      "textContent": "",
+      "choices": [],
+      "conditions": [],
+      "trueNodeId": "",
+      "falseNodeId": "",
+      "actions": [],
+      "nextNodeId": "",
+      "targetTaskId": ""
+    }
+  ]
+}

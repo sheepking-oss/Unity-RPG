@@ -1,0 +1,41 @@
+{
+  "endingId": "ending_neutral",
+  "endingNameKey": "ending_neutral_name",
+  "endingDescriptionKey": "ending_neutral_desc",
+  "endingType": 1,
+  "unlockConditions": [
+    {
+      "conditionType": 4,
+      "targetId": "npc_elder",
+      "intValue": 30,
+      "stringValue": "",
+      "boolValue": false,
+      "invertCondition": false,
+      "customLogicId": ""
+    },
+    {
+      "conditionType": 0,
+      "targetId": "task_main_001",
+      "intValue": 3,
+      "stringValue": "",
+      "boolValue": false,
+      "invertCondition": false,
+      "customLogicId": ""
+    },
+    {
+      "conditionType": 4,
+      "targetId": "npc_elder",
+      "intValue": 70,
+      "stringValue": "",
+      "boolValue": false,
+      "invertCondition": true,
+      "customLogicId": ""
+    }
+  ],
+  "onTriggerActions": [],
+  "cutsceneId": "cutscene_ending_neutral",
+  "sceneName": "Scene_Ending_Neutral",
+  "priority": 50,
+  "isSecret": false,
+  "isTrueEnding": false
+}

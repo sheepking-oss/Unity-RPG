@@ -1,0 +1,25 @@
+{
+  "itemId": "item_potion",
+  "itemNameKey": "item_potion_name",
+  "itemDescriptionKey": "item_potion_desc",
+  "itemType": 1,
+  "iconId": "icon_potion",
+  "maxStack": 20,
+  "isStackable": true,
+  "isDroppable": true,
+  "isTradable": true,
+  "isKeyItem": false,
+  "useConditions": [],
+  "useActions": [
+    {
+      "actionType": 13,
+      "targetId": "",
+      "intValue": 50,
+      "stringValue": "heal_amount",
+      "boolValue": false,
+      "floatValue": 0,
+      "customLogicId": "set_custom_int"
+    }
+  ],
+  "specialTag": "healing"
+}
